@@ -64,9 +64,7 @@ class S3Storage:
             except Exception as e:
                 raise S3MoveException(f"s3-move-error:{e}") from e
 
-    async def async_cleanup_s3_folder(
-        self, bucket: str, prefix: str, older_than_ms: int
-    ) -> None:
+    async def async_cleanup_s3_folder(self, bucket: str, prefix: str, older_than_ms: int) -> None:
         """Delete S3 objects in `bucket/prefix` older than `older_than_ms`."""
 
         cutoff_ts = time.time() - (older_than_ms / 1000)
@@ -130,9 +128,7 @@ class S3Storage:
         """Return tags."""
         async with await self._async_s3_client() as s3_client:
             try:
-                await s3_client.put_object_tagging(
-                    Key=key, Bucket=bucket, Tagging=tags.to_tagset()
-                )
+                await s3_client.put_object_tagging(Key=key, Bucket=bucket, Tagging=tags.to_tagset())
             except Exception as e:
                 raise S3TaggingException(f"s3-tagging-error:{e}") from e
 
@@ -146,9 +142,7 @@ class S3Storage:
         """Create S3 file."""
         async with await self._async_s3_client() as s3_client:
             try:
-                await s3_client.put_object(
-                    Key=key, Bucket=bucket, Body=body, Metadata=metadata
-                )
+                await s3_client.put_object(Key=key, Bucket=bucket, Body=body, Metadata=metadata)
             except Exception as e:
                 raise S3LockException(f"s3-lock-error:{e}") from e
 
@@ -192,8 +186,10 @@ class S3Storage:
             except Exception as e:
                 raise S3GetObjectException(f"s3-delete-error:{e}") from e
 
-    async def async_browse_s3_bucket(self, bucket: str) -> list[BucketResponse]:
-        """Browse S3 bucket."""
+    async def async_browse_s3_bucket(
+        self, bucket: str, owner: str | None = None
+    ) -> list[BucketResponse]:
+        """Browse S3 bucket (only the objects of `owner` when given)."""
         result = []
         try:
             async with await self._async_s3_client() as s3_client:
@@ -202,20 +198,16 @@ class S3Storage:
                     for obj in page.get("Contents", []):
                         obj = {str(k).lower(): v for k, v in obj.items()}
                         key = obj["key"]
-                        metadata = (
-                            await s3_client.head_object(Bucket=bucket, Key=key)
-                        )["Metadata"]
-                        tagset = await s3_client.get_object_tagging(
-                            Bucket=bucket, Key=key
-                        )
+                        metadata = (await s3_client.head_object(Bucket=bucket, Key=key))["Metadata"]
+                        if owner is not None and metadata.get("owner") != owner:
+                            continue
+                        metadata = {k: v for k, v in metadata.items() if k != "owner"}
+                        tagset = await s3_client.get_object_tagging(Bucket=bucket, Key=key)
                         tags = S3Tags.from_aws_response(tagset).to_dict()
-                        result.append(
-                            BucketResponse(bucket=bucket, **tags, **obj, **metadata)
-                        )
+                        result.append(BucketResponse(bucket=bucket, **tags, **obj, **metadata))
         except Exception as e:
             raise S3GetObjectException(f"s3-browse-error:{e}") from e
-        finally:
-            return result
+        return result
 
     def get_bucket_key(self, record: dict[str, Any]) -> tuple[str, str]:
         """Return bucket, key from payload."""
