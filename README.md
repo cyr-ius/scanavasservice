@@ -112,6 +112,10 @@ uv run pytest && uv run ruff check . && uv run ruff format --check .
 uv run --extra docs mkdocs serve -a 127.0.0.1:8001   # documentation preview
 ```
 
+In the devcontainer, start the **Execute - API + Runtime** launch configuration, then run the
+**Demo - upload a file to scan** task to send a clean or an infected (EICAR) file and see its
+verdict. The devcontainer sets development-only API credentials (`CLIENT_ID=dev`).
+
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/); releases are made
 by Release Please.
 

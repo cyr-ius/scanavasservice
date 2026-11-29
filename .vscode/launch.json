@@ -1,41 +1,37 @@
 {
-    // Utilisez IntelliSense pour en savoir plus sur les attributs possibles.
-    // Pointez pour afficher la description des attributs existants.
-    // Pour plus d'informations, visitez : https://go.microsoft.com/fwlink/?linkid=830387
-    "version": "0.2.0",
-    "configurations": [
-
-
-        {
-            "name": "Démo - Upload files to S3 and scan",
-            "type": "debugpy",
-            "request": "launch",
-            "program": "demo/uploadFile.py",
-            "console": "integratedTerminal"
-        },
-        {
-            "name": "Execute - Runtime",
-            "type": "debugpy",
-            "request": "launch",
-            "module": "app",
-            "console": "integratedTerminal",
-            "envFile": "${workspaceFolder}/.env",
-            "justMyCode": true
-        },
-        {
-            "name": "Execute - Fastapi",
-            "type": "debugpy",
-            "request": "launch",
-            "module": "uvicorn",
-            "args": [
-                "app.api:app",
-                "--host",
-                "0.0.0.0",
-                "--reload",
-                "--log-level",
-                "debug"
-            ],
-            "envFile": "${workspaceFolder}/.env"
-        },
-    ]
+  // Start "Execute - API + Runtime", then run the task "Demo - upload a file to scan".
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Execute - Runtime",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "app",
+      "console": "integratedTerminal",
+      "envFile": "${workspaceFolder}/.env",
+      "justMyCode": true
+    },
+    {
+      "name": "Execute - Fastapi",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": [
+        "app.api:app",
+        "--host",
+        "0.0.0.0",
+        "--reload",
+        "--log-level",
+        "debug"
+      ],
+      "envFile": "${workspaceFolder}/.env"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Execute - API + Runtime",
+      "configurations": ["Execute - Fastapi", "Execute - Runtime"],
+      "stopAll": true
+    }
+  ]
 }

@@ -17,6 +17,10 @@ services:
       CLAMD_HOSTS: clamav:3310
       MAX_CONCURRENT_SCANS: 8
       LOG_LEVEL: DEBUG
+      # API credentials for local development only (used by demo/upload.py)
+      CLIENT_ID: dev
+      CLIENT_SECRET: dev-secret
+      SECRET_KEY: dev-only-signing-key-not-for-production
     depends_on:
       kafka:
         condition: service_healthy

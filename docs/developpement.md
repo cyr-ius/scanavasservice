@@ -19,7 +19,27 @@ uv run python -m app                                   # worker
 uv run uvicorn app.api:app --port 8000 --reload        # API (autre terminal)
 ```
 
-Le script `demo/uploadFile.py` envoie des fichiers sains et infectés en parallèle.
+## Tester une analyse sous le debugger
+
+Le devcontainer définit des identifiants de développement (`CLIENT_ID=dev`,
+`CLIENT_SECRET=dev-secret`, `SECRET_KEY`), réservés à un usage local.
+
+1. Dans **Exécuter et déboguer**, lancez **Execute - API + Runtime** : l'API et le worker
+   démarrent ensemble sous le debugger.
+2. Lancez la tâche **Demo - upload a file to scan** (**Terminal › Exécuter la tâche**) et
+   choisissez un fichier sain ou infecté (fichier de test EICAR).
+
+La tâche exécute `demo/upload.py` : elle obtient un jeton, envoie le fichier, puis attend le
+verdict. Le script s'utilise aussi en ligne de commande, avec un fichier quelconque :
+
+```bash
+uv run python demo/upload.py clean        # ou infected, ou le chemin d'un fichier
+```
+
+!!! note
+    Après la mise à jour du devcontainer, reconstruisez-le (**Dev Containers: Rebuild
+    Container**) pour obtenir les identifiants de développement. Une valeur définie dans `.env`
+    remplace celle du devcontainer pour les configurations de debug.
 
 ## Vérifications
 

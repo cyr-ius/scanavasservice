@@ -16,7 +16,9 @@ venv/
 *.env.local
 
 # IDE
-.vscode/
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json
 .idea/
 *.swp
 .ruff_cache/

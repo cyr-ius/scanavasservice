@@ -1,0 +1,32 @@
+{
+  // Run with "Tasks: Run Task" once "Execute - API + Runtime" is started in the debugger.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Demo - upload a file to scan",
+      "type": "shell",
+      "command": "uv run python demo/upload.py ${input:demoSample}",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    }
+  ],
+  "inputs": [
+    {
+      "id": "demoSample",
+      "type": "pickString",
+      "description": "File to send to the scanner",
+      "options": [
+        { "label": "Clean file (demo/test_upload.txt)", "value": "clean" },
+        {
+          "label": "Infected file (EICAR, demo/test_upload.com)",
+          "value": "infected"
+        }
+      ],
+      "default": "clean"
+    }
+  ]
+}
