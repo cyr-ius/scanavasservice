@@ -1,5 +1,6 @@
+import hashlib
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
 import aiohttp
@@ -28,6 +29,7 @@ JWKS_TTL = 3600  # seconds
 
 
 class User(BaseModel):
+    sub: str | None = None
     name: str
     email: str | None = None
     prefered_username: str | None = None
@@ -132,7 +134,7 @@ async def get_current_user(
         if username is None:
             raise credentials_exception
         user = get_user(user)
-    except (InvalidToken, InvalidInspection, RuntimeError, ValidationError):
+    except InvalidToken, InvalidInspection, RuntimeError, ValidationError:
         # raise credentials_exception from e
         return None
     return user
@@ -152,8 +154,8 @@ async def get_current_password_user(
         username = payload.get("sub")
         if username is None:
             raise credentials_exception
-    except jwt.InvalidTokenError:
-        raise credentials_exception
+    except jwt.InvalidTokenError as e:
+        raise credentials_exception from e
 
     return username
 
@@ -175,16 +177,32 @@ async def protected(
         if not (oidc_user or oauth2_password):
             raise credentials_exception
         return oidc_user or oauth2_password
-    except Exception:
-        raise credentials_exception
+    except Exception as e:
+        raise credentials_exception from e
+
+
+def owner_id(identity: User | str) -> str:
+    """Opaque, ASCII owner id stored in the S3 metadata of uploaded files."""
+    if isinstance(identity, User):
+        subject = f"oidc:{identity.sub or identity.name}"
+    else:
+        subject = f"client:{identity}"
+    return hashlib.sha256(subject.encode("utf-8")).hexdigest()
+
+
+async def current_owner(
+    identity: Annotated[User | str, Depends(protected)],
+) -> str:
+    """Owner id of the authenticated caller."""
+    return owner_id(identity)
 
 
 def create_access_token(data: dict, expires_delta: timedelta | None = None):
     to_encode = data.copy()
     if expires_delta:
-        expire = datetime.now(timezone.utc) + expires_delta
+        expire = datetime.now(UTC) + expires_delta
     else:
-        expire = datetime.now(timezone.utc) + timedelta(days=3650)
+        expire = datetime.now(UTC) + timedelta(days=3650)
     to_encode.update({"exp": expire})
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt

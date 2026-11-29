@@ -49,9 +49,7 @@ class S3TagSet(BaseModel):
         """Ensure max 10 tags."""
         if isinstance(v, dict):
             # Convertir dict en list[S3Tag]
-            return [
-                S3Tag(key=k, value=str(val)) for k, val in v.items() if val is not None
-            ]
+            return [S3Tag(key=k, value=str(val)) for k, val in v.items() if val is not None]
         return v
 
     def to_tagset(self) -> dict:
@@ -67,7 +65,7 @@ class S3Tags(S3TagSet):
     """Tags for scan result."""
 
     @classmethod
-    def from_scan_response(cls, response: "ScanResponse") -> "S3Tags":  # type: ignore # noqa: F821
+    def from_scan_response(cls, response: ScanResponse) -> S3Tags:  # type: ignore # noqa: F821
         """Create tags from ScanResponse."""
         tags_dict = {
             "status": response.status,
@@ -80,13 +78,13 @@ class S3Tags(S3TagSet):
         return cls(tags=tags_dict)  # type: ignore
 
     @classmethod
-    def from_aws_response(cls, aws_response: dict) -> "S3Tags":
+    def from_aws_response(cls, aws_response: dict) -> S3Tags:
         """Create tags from AWS get_object_tagging response."""
         tagset = aws_response.get("TagSet", [])
         tags_dict = {tag["Key"]: tag["Value"] for tag in tagset}
         return cls(tags=tags_dict)  # type: ignore
 
     @classmethod
-    def from_dict(cls, tags: dict[str, str]) -> "S3Tags":
+    def from_dict(cls, tags: dict[str, str]) -> S3Tags:
         """Create tags from dict."""
         return cls(tags=[S3Tag(key=k, value=v) for k, v in tags.items()])

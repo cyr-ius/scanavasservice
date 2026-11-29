@@ -9,29 +9,31 @@ from .const import (
     KAFKA_SASL_USERNAME,
     KAFKA_SECURITY_PROTOCOL,
     KAFKA_SERVERS,
-    SSL_CHECK_HOSTNAME,
-    SSL_VERIFY_MODE,
+    KAFKA_SSL_CAFILE,
 )
 
+TLS_PROTOCOLS = ("SSL", "SASL_SSL")
+SASL_PROTOCOLS = ("SASL_PLAINTEXT", "SASL_SSL")
 
-def _ssl_context():
-    """Create SSL context for Kafka connections if needed."""
 
-    context = ssl.create_default_context()
-    context.check_hostname = SSL_CHECK_HOSTNAME
-    context.verify_mode = ssl.CERT_REQUIRED if SSL_VERIFY_MODE else ssl.CERT_NONE
+def _ssl_context() -> ssl.SSLContext:
+    """Create a verifying SSL context (certificate and host name) for Kafka."""
+    context = ssl.create_default_context(cafile=KAFKA_SSL_CAFILE)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
     return context
 
 
 def kafka_params() -> dict[str, Any]:
     """Return Kafka connection parameters."""
-    return {
+    protocol = KAFKA_SECURITY_PROTOCOL.upper()
+    params: dict[str, Any] = {
         "bootstrap_servers": KAFKA_SERVERS,
-        "security_protocol": KAFKA_SECURITY_PROTOCOL
-        if KAFKA_SASL_USERNAME and KAFKA_SASL_PASSWORD
-        else "PLAINTEXT",
-        "sasl_mechanism": KAFKA_SASL_MECHANISM if KAFKA_SASL_MECHANISM else None,
-        "sasl_plain_username": KAFKA_SASL_USERNAME if KAFKA_SASL_USERNAME else None,
-        "sasl_plain_password": KAFKA_SASL_PASSWORD if KAFKA_SASL_PASSWORD else None,
-        "ssl_context": _ssl_context() if SSL_VERIFY_MODE else None,
+        "security_protocol": protocol,
     }
+    if protocol in TLS_PROTOCOLS:
+        params["ssl_context"] = _ssl_context()
+    if protocol in SASL_PROTOCOLS:
+        params["sasl_mechanism"] = KAFKA_SASL_MECHANISM or "PLAIN"
+        params["sasl_plain_username"] = KAFKA_SASL_USERNAME or None
+        params["sasl_plain_password"] = KAFKA_SASL_PASSWORD or None
+    return params

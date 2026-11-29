@@ -15,6 +15,26 @@ from .monitor import Monitor
 
 logger = getLogger("clamav")
 
+STREAM_PREFIX = "stream:"
+
+
+def parse_instream_response(response: str) -> tuple[str, str | None]:
+    """Parse a clamd INSTREAM reply strictly.
+
+    Only the exact reply "stream: OK" is CLEAN, "stream: <signature> FOUND" is INFECTED;
+    anything else (size limit, error, unexpected text) is ERROR, never CLEAN.
+    """
+    response = response.strip().rstrip("\0").strip()
+    if not response.startswith(STREAM_PREFIX):
+        return "ERROR", None
+    body = response[len(STREAM_PREFIX) :].strip()
+    if body.endswith(" FOUND"):
+        signature = body[: -len(" FOUND")].strip()
+        return "INFECTED", signature or "unknown"
+    if body == "OK":
+        return "CLEAN", None
+    return "ERROR", None
+
 
 class ClamAVScanner:
     """ClamAV Scanner class to scan files with clamd instance."""
@@ -107,18 +127,14 @@ class ClamAVScanner:
 
                 logger.debug("Clamd response for %s/%s: %s", bucket, key, response)
 
-            except asyncio.TimeoutError as e:
+            except TimeoutError as e:
                 self._statistics["errors"] += 1
                 await close_writer()
-                raise ClamAVTimeoutException(
-                    f"[clamd-response-timeout-{key}] {e}"
-                ) from e
+                raise ClamAVTimeoutException(f"[clamd-response-timeout-{key}] {e}") from e
             except Exception as e:
                 self._statistics["errors"] += 1
                 await close_writer()
-                raise ClamAVResponseException(
-                    f"[clamd-response-error-{key}] {e}"
-                ) from e
+                raise ClamAVResponseException(f"[clamd-response-error-{key}] {e}") from e
 
             # Parse response
             elapsed = time.monotonic() - start_time
@@ -131,7 +147,9 @@ class ClamAVScanner:
                 response,
             )
 
-            if "OK" in response:
+            verdict, infos = parse_instream_response(response)
+
+            if verdict == "CLEAN":
                 self._statistics["cleaned"] += 1
                 return ClamAVResult(
                     status="CLEAN",
@@ -139,9 +157,8 @@ class ClamAVScanner:
                     analyse=round(elapsed, 3),
                 )
 
-            if "FOUND" in response:
+            if verdict == "INFECTED":
                 self._statistics["infected"] += 1
-                infos = response.split("FOUND")[0].split(":")[-1].strip()
                 return ClamAVResult(
                     status="INFECTED",
                     infos=infos,
@@ -167,14 +184,10 @@ class ClamAVScanner:
             w.write(b"zSTATS\0")
             await w.drain()
 
-            resp_bytes = await asyncio.wait_for(
-                r.read(4096), timeout=float(CLAMD_CNX_TIMEOUT)
-            )
+            resp_bytes = await asyncio.wait_for(r.read(4096), timeout=float(CLAMD_CNX_TIMEOUT))
             rslt = resp_bytes.decode(errors="ignore").strip()
 
             w.close()
             await w.wait_closed()
-            response[f"{host}:{port}"] = ClamAVStatsResponse.parse_stats(
-                rslt
-            ).model_dump()
+            response[f"{host}:{port}"] = ClamAVStatsResponse.parse_stats(rslt).model_dump()
         return response

@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 import asyncio
+import os
 import random
 
 import aiohttp
 
-API_URL = "http://192.168.1.1:8000"  # ton API FastAPI
+API_URL = "http://localhost:8000/api/v1"  # ton API FastAPI
 CLEAN_FILE_PATH = "demo/test_upload.txt"  # fichier à uploader
 INFECTED_FILE_PATH = "demo/test_upload.com"  # fichier à uploader
 CONCURRENT_UPLOADS = 20  # nombre de dépôts simultanés
+
+CLIENT_ID = os.getenv("CLIENT_ID")
+CLIENT_SECRET = os.getenv("CLIENT_SECRET")
 
 
 async def upload_file(session, path):

@@ -61,9 +61,7 @@ class Monitor:
         async with self._stats_lock:
             self._host_stats[key].busy += 1
 
-    async def mark_host_done(
-        self, key: str, success: bool, elapsed: float | None = None
-    ) -> None:
+    async def mark_host_done(self, key: str, success: bool, elapsed: float | None = None) -> None:
         """
         Decrement busy, update avg_time (EMA) if elapsed provided, and update failure counters.
         """
@@ -111,37 +109,28 @@ class Monitor:
             for key, s in self._host_stats.items():
                 # cooldown penalty
                 cooldown_active = (
-                    s.failures >= COOLDOWN_THRESHOLD
-                    and (now - s.last_failure) < COOLDOWN_SECONDS
+                    s.failures >= COOLDOWN_THRESHOLD and (now - s.last_failure) < COOLDOWN_SECONDS
                 )
                 penalty = 1e9 if cooldown_active else 0.0
 
-                score = (
-                    s.busy * BUSY_WEIGHT
-                    + s.avg_time
-                    + s.failures * FAILURE_WEIGHT
-                    + penalty
-                )
+                score = s.busy * BUSY_WEIGHT + s.avg_time + s.failures * FAILURE_WEIGHT + penalty
 
                 if score < best_score:
                     best_score = score
                     best_key = key
 
             if best_key is None and self.clamd_hosts:
-                host, port = self.clamd_hosts[
-                    self._next_clamd_index % len(self.clamd_hosts)
-                ]
+                host, port = self.clamd_hosts[self._next_clamd_index % len(self.clamd_hosts)]
                 key = self.host_key(host, port)
-                self._next_clamd_index = (self._next_clamd_index + 1) % len(
-                    self.clamd_hosts
-                )
+                self._next_clamd_index = (self._next_clamd_index + 1) % len(self.clamd_hosts)
                 logger.debug("Best host: %s %s %s", host, port, key)
                 await self.update_monitor_state()
                 return host, port, key
 
-            logger.debug("Best host: %s %s %s", s.host, s.port, best_key)  # type: ignore
+            best = self._host_stats[best_key]  # type: ignore[index]
+            logger.debug("Best host: %s %s %s", best.host, best.port, best_key)
             await self.update_monitor_state()
-            return s.host, s.port, best_key  # type: ignore
+            return best.host, best.port, best_key  # type: ignore[return-value]
 
     async def reset_host_failures_periodically(self) -> None:
         """

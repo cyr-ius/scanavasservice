@@ -31,7 +31,7 @@ class ClamAVStatsResponse(BaseModel):
     stats_time: float
 
     @classmethod
-    def parse_stats(cls, response: str) -> "ClamAVStatsResponse":
+    def parse_stats(cls, response: str) -> ClamAVStatsResponse:
         """Parse ClamAV STATS response string."""
         lines = response.strip().split("\n")
 
