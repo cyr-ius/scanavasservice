@@ -16,7 +16,8 @@ pas `CLEAN` sans `force=true`.
 
 `MAX_UPLOAD_SIZE` limite la taille d'un fichier envoyé à `/api/v1/upload` (réponse 413
 au-delà). Une requête dont l'en-tête `Content-Length` dépasse la limite est refusée avant
-d'être lue. Limitez aussi la taille des requêtes au niveau du reverse proxy.
+d'être lue. Une requête sans `Content-Length` (envoi `chunked`) est coupée dès que la limite
+est dépassée. Limitez aussi la taille des requêtes au niveau du reverse proxy.
 
 ### Webhooks (SSRF)
 

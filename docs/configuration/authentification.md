@@ -15,6 +15,11 @@ TOKEN=$(curl -s -X POST "http://localhost:8000/api/token" \
 
 - Si `CLIENT_ID` ou `CLIENT_SECRET` est vide, aucune connexion n'est possible.
 - Les identifiants sont comparés en temps constant.
+- Après `LOGIN_MAX_FAILURES` échecs (5 par défaut) depuis une même adresse en
+  `LOGIN_WINDOW_SECONDS` secondes (300 par défaut), `/api/token` répond 429 avec un en-tête
+  `Retry-After`, même si les identifiants sont bons. Le compteur est en mémoire : il repart
+  de zéro au redémarrage. Derrière un reverse proxy, toutes les requêtes viennent de son
+  adresse : limitez aussi les tentatives au niveau du proxy.
 - Si `SECRET_KEY` est absente, une clé aléatoire est générée au démarrage : les jetons ne
   survivent pas à un redémarrage et ne sont pas partagés entre instances.
 
