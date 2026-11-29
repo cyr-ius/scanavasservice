@@ -6,7 +6,7 @@ name: scanasservice
 
 services:
   kafka:
-    image: apache/kafka:4.1.1
+    image: apache/kafka:4.3.1
     restart: unless-stopped
     environment:
       KAFKA_NODE_ID: 1
@@ -35,7 +35,7 @@ services:
       retries: 10
 
   clamav:
-    image: clamav/clamav:1.5.1
+    image: clamav/clamav:1.5.5
     restart: unless-stopped
     healthcheck:
       # clamdcheck.sh (shipped with the image) sends a PING to clamd
