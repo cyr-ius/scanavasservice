@@ -53,3 +53,12 @@ AI agents **must not**:
 - Apply these standards. Report any deviation with its reason.
 - Do not copy the standards here: the server provides them up to date.
 - In case of conflict with the standards of the server, this file wins.
+
+## TODO
+
+Gaps with the `standard` development standard, still to be done:
+
+- [ ] Documentation in English and French: the MkDocs site (`docs/`) is in French only.
+      Use `mkdocs-static-i18n` (already in the `docs` extra of `pyproject.toml`).
+- [ ] Add a `.env.example` listing every environment variable, each with a comment
+      (see `docs/configuration/variables.md` and `app/const.py`).
