@@ -102,7 +102,7 @@ with their defaults.
 ## Development
 
 The repository ships a devcontainer (`.devcontainer/`) that starts Kafka, MinIO and ClamAV.
-Outside of it, install Python 3.14 and [uv](https://docs.astral.sh/uv/):
+Outside of it, install Python 3.15 and [uv](https://docs.astral.sh/uv/):
 
 ```bash
 uv sync --extra dev

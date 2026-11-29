@@ -2,7 +2,7 @@
 name: scanasservice-dev
 services:
   app:
-    image: mcr.microsoft.com/devcontainers/python:3-3.14-trixie
+    image: mcr.microsoft.com/devcontainers/python:3-3.15-trixie
     command: sleep infinity
     volumes:
       - ..:/workspaces/scanasservice:cached
@@ -32,7 +32,7 @@ services:
   # Ports are not published on the host: the devcontainer forwards them
   # (forwardPorts in devcontainer.json), so they stay on localhost.
   kafka:
-    image: apache/kafka:4.1.1
+    image: apache/kafka:4.3.1
     restart: unless-stopped
     environment:
       KAFKA_NODE_ID: 1
@@ -61,7 +61,7 @@ services:
       retries: 10
 
   clamav:
-    image: clamav/clamav:1.5.1
+    image: clamav/clamav:1.5.5
     restart: unless-stopped
     environment:
       CLAMAV_LOG_LEVEL: DEBUG
