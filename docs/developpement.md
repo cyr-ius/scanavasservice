@@ -38,7 +38,7 @@ Cette documentation est construite avec [MkDocs](https://www.mkdocs.org/) et
 `docs/`, la configuration dans `mkdocs.yml`.
 
 ```bash
-uv run --extra docs mkdocs serve            # aperçu sur http://127.0.0.1:8000
+uv run --extra docs mkdocs serve -a 127.0.0.1:8001   # aperçu sur http://127.0.0.1:8001
 uv run --extra docs mkdocs build --strict   # construction, comme la CI
 ```
 
