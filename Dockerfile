@@ -1,6 +1,6 @@
 FROM ghcr.io/astral-sh/uv:0.13.10 AS uv
 
-FROM python:3.14-slim AS builder
+FROM python:3.15-slim AS builder
 
 COPY --from=uv /uv /bin/uv
 
@@ -19,7 +19,7 @@ COPY pyproject.toml uv.lock README.md ./
 COPY app ./app
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-editable
 
-FROM python:3.14-slim AS runtime
+FROM python:3.15-slim AS runtime
 
 LABEL org.opencontainers.image.title="scanasservice" \
       org.opencontainers.image.description="Scan as a Service"

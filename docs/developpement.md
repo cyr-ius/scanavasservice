@@ -6,7 +6,7 @@ Le dépôt fournit un devcontainer (`.devcontainer/`) qui démarre Kafka, MinIO 
 installe les dépendances avec [uv](https://docs.astral.sh/uv/) et les hooks pre-commit avec
 `prek`. Ouvrez le dépôt dans VS Code et choisissez **Reopen in Container**.
 
-Hors devcontainer, il faut Python 3.14 et uv :
+Hors devcontainer, il faut Python 3.15 et uv :
 
 ```bash
 uv sync --extra dev
