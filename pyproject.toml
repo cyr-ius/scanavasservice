@@ -23,7 +23,7 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://github.com/cyr-ius/scanavasservice"
-Documentation = "https://github.com/cyr-ius/scanavasservice#readme"
+Documentation = "https://cyr-ius.github.io/scanavasservice/"
 Repository = "https://github.com/cyr-ius/scanavasservice"
 Issues = "https://github.com/cyr-ius/scanavasservice/issues"
 

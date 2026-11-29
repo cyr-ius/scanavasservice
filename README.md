@@ -3,6 +3,8 @@
 Permet de réaliser des scans antivirus de fichiers en mode service.
 Le moteur ClamAV sert d'antivirus. Kafka sert de bus de messages pour ordonner les scans et récupérer les résultats. MinIO sert de stockage S3 pour déposer/servir les fichiers scannés.
 
+📖 Documentation complète : <https://cyr-ius.github.io/scanavasservice/>
+
 ## Contenu du dossier app
 
 L'application a deux composants, lancés ensemble par l'image Docker (`scripts/entrypoint.sh`) :

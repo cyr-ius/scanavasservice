@@ -27,3 +27,6 @@ venv/
 # Temporary data
 .data_env/
 .mcp.json
+
+# MkDocs build
+site/
