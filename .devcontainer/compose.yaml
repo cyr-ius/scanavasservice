@@ -1,0 +1,115 @@
+---
+name: scanasservice-dev
+services:
+  app:
+    image: mcr.microsoft.com/devcontainers/python:3-3.14-trixie
+    command: sleep infinity
+    volumes:
+      - ..:/workspaces/scanasservice:cached
+      - ${HOME}/.claude:/home/vscode/.claude:cached
+    environment:
+      KAFKA_SERVERS: kafka:9092
+      KAFKA_TOPIC: files_to_scan
+      KAFKA_TOPIC_RSLT: scan_results
+      S3_ENDPOINT_URL: http://minio:9000
+      S3_ACCESS_KEY: minioadmin
+      S3_SECRET_KEY: minioadmin
+      CLAMD_HOSTS: clamav:3310
+      MAX_CONCURRENT_SCANS: 8
+      LOG_LEVEL: DEBUG
+    depends_on:
+      kafka:
+        condition: service_healthy
+      clamav:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
+  # Ports are not published on the host: the devcontainer forwards them
+  # (forwardPorts in devcontainer.json), so they stay on localhost.
+  kafka:
+    image: apache/kafka:4.1.1
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_NUM_PARTITIONS: 4
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_LOG_RETENTION_MS: 86400000
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1 || exit 1",
+        ]
+      interval: 10s
+      timeout: 10s
+      start_period: 20s
+      retries: 10
+
+  clamav:
+    image: clamav/clamav:1.5.1
+    restart: unless-stopped
+    environment:
+      CLAMAV_LOG_LEVEL: DEBUG
+    healthcheck:
+      # clamdcheck.sh (shipped with the image) sends a PING to clamd
+      test: ["CMD-SHELL", "clamdcheck.sh"]
+      interval: 20s
+      timeout: 10s
+      start_period: 120s
+      retries: 10
+    user: clamav
+    entrypoint: ["/init-unprivileged"]
+
+  minio:
+    # Only the "latest" tag is published: pinned by digest
+    image: elestio/minio:latest@sha256:25348a257f1ece1b192f25f6cd9854618fa86422ac87b494b5d4e629c556d4bd
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+      MINIO_NOTIFY_KAFKA_ENABLE_SCANS: "on"
+      MINIO_NOTIFY_KAFKA_BROKERS_SCANS: kafka:9092
+      MINIO_NOTIFY_KAFKA_TOPIC_SCANS: "files_to_scan"
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+    depends_on:
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "curl -sSf http://localhost:9000/minio/health/live >/dev/null || exit 1",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  minio-init:
+    image: elestio/minio:latest@sha256:25348a257f1ece1b192f25f6cd9854618fa86422ac87b494b5d4e629c556d4bd
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        mc alias set local http://minio:9000 minioadmin minioadmin
+        mc mb -p local/scans
+        mc event add local/scans arn:minio:sqs::SCANS:kafka --event put \
+          || echo 'Kafka notification already bound'
+
+volumes:
+  minio_data:
