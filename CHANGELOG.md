@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.0.1](https://github.com/cyr-ius/scanavasservice/compare/2.0.0...2.0.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **docker:** add all app ([d6b158f](https://github.com/cyr-ius/scanavasservice/commit/d6b158f2bf3b1dcc4393116f05bc40abddaae835))
+* **docker:** copy only the virtualenv into the runtime image ([ef433be](https://github.com/cyr-ius/scanavasservice/commit/ef433bea924827ac1eced51ee2f366c113854d7d))
+* **examples:** align Kafka and ClamAV images with the devcontainer ([6ccae97](https://github.com/cyr-ius/scanavasservice/commit/6ccae978812b60f6651d50ee92d4d3dd43a1388d))
+
 ## [2.0.0](https://github.com/cyr-ius/scanavasservice/compare/1.4.5...2.0.0) (2026-11-29)
 
 
