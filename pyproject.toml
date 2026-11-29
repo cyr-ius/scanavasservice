@@ -22,10 +22,10 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/cyr-ius/scanasservice"
-Documentation = "https://cyr-ius.github.io/scanasservice/"
-Repository = "https://github.com/cyr-ius/scanasservice"
-Issues = "https://github.com/cyr-ius/scanasservice/issues"
+Homepage = "https://github.com/cyr-ius/scanavasservice"
+Documentation = "https://github.com/cyr-ius/scanavasservice#readme"
+Repository = "https://github.com/cyr-ius/scanavasservice"
+Issues = "https://github.com/cyr-ius/scanavasservice/issues"
 
 [project.optional-dependencies]
 dev = ["pytest>=9.2.0", "pytest-xdist>=3.6", "ruff>=0.17.3", "debugpy>=1.8", "types-aiobotocore>=3.0.0", "types-boto3", "types-botocore" ]

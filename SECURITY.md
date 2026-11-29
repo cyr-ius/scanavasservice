@@ -13,7 +13,7 @@ found on an older one.
 Do **not** open a public issue, pull request or discussion for a vulnerability.
 
 Report it privately with GitHub's
-[private vulnerability reporting](https://github.com/cyr-ius/scanasservice/security/advisories/new)
+[private vulnerability reporting](https://github.com/cyr-ius/scanavasservice/security/advisories/new)
 (**Security** tab of the repository, **Report a vulnerability**). Include:
 
 - the affected version or commit and how it is deployed (Docker image, Docker Compose,
