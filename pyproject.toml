@@ -18,7 +18,7 @@ dependencies = [
     "fastapi[standard]==0.165.0",
     "pydantic==2.14.4",
     "python-multipart==0.0.34",
-    "pyjwt[crypto]==2.15.0",
+    "pyjwt[crypto]==2.15.1",
 ]
 
 [project.urls]
