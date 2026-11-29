@@ -1,0 +1,90 @@
+site_name: ScanAV as Service
+site_description: Analyse antivirus de fichiers en mode service, avec ClamAV, Kafka et un stockage S3.
+site_author: cyr-ius
+site_url: https://cyr-ius.github.io/scanavasservice/
+repo_name: cyr-ius/scanavasservice
+repo_url: https://github.com/cyr-ius/scanavasservice
+edit_uri: edit/dev/docs/
+copyright: Copyright &copy; cyr-ius — Apache-2.0
+
+theme:
+  name: material
+  language: fr
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/weather-night
+        name: Passer en mode sombre
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/weather-sunny
+        name: Passer en mode clair
+  features:
+    - navigation.instant
+    - navigation.tracking
+    - navigation.tabs
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+    - content.action.edit
+  icon:
+    repo: fontawesome/brands/github
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - def_list
+  - footnotes
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+
+plugins:
+  - search:
+      lang: fr
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/cyr-ius/scanavasservice
+    - icon: fontawesome/brands/docker
+      link: https://github.com/cyr-ius/scanavasservice/pkgs/container/scanasservice
+
+nav:
+  - Accueil: index.md
+  - Démarrage:
+      - Démarrage rapide: demarrage/demarrage-rapide.md
+      - Déploiement: demarrage/deploiement.md
+  - Architecture: architecture.md
+  - Configuration:
+      - Variables d'environnement: configuration/variables.md
+      - Authentification: configuration/authentification.md
+      - Kafka et MinIO: configuration/kafka-minio.md
+      - Sécurité: configuration/securite.md
+  - API: api.md
+  - Développement: developpement.md

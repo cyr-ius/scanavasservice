@@ -1,0 +1,39 @@
+# Configuration options for dependency updates:
+# https://docs.github.com/github/administering-a-repository/configuration-options-for-dependency-updates
+
+version: 2
+# main is protected and only receives merges of dev: every update targets dev
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "dev"
+    schedule:
+      interval: "weekly"
+
+  # Python dependencies (pyproject.toml and uv.lock)
+  - package-ecosystem: "uv"
+    directory: "/"
+    target-branch: "dev"
+    schedule:
+      interval: "weekly"
+
+  # Base images of the Dockerfile (uv, python)
+  - package-ecosystem: "docker"
+    directory: "/"
+    target-branch: "dev"
+    schedule:
+      interval: "weekly"
+
+  # Hooks of .pre-commit-config.yaml
+  - package-ecosystem: "pre-commit"
+    directory: "/"
+    target-branch: "dev"
+    schedule:
+      interval: "weekly"
+
+  # Images of the dev container (kafka, clamav, minio)
+  - package-ecosystem: "docker-compose"
+    directory: "/.devcontainer"
+    target-branch: "dev"
+    schedule:
+      interval: "weekly"

@@ -5,7 +5,6 @@ import time
 from collections.abc import Awaitable
 from typing import Any
 
-from aiohttp import ClientSession
 from aiokafka import AIOKafkaConsumer, AIOKafkaProducer
 
 from .clamav import ClamAVResult, ClamAVScanner, Monitor
@@ -36,6 +35,7 @@ from .storage import (
     S3Tags,
 )
 from .utils import kafka_params
+from .webhook import WebhookURLError, post_webhook
 
 logger = getLogger("scanav")
 
@@ -57,20 +57,22 @@ def fire_and_forget(coro: Awaitable[None]):
 
 
 @retry(tries=RETRY, delay=DELAY, logger=logger)
-async def async_call_webhook(key: str, url: str, payload: dict):
+async def async_call_webhook(key: str, url: str, payload: str):
     """Call webhook asynchronously."""
 
-    async with ClientSession(raise_for_status=True) as session:
-        logger.info("Calling webhook %s", key)
-        async with session.post(url, json=payload):
-            logger.info(f"Webhook {url} successfully called for file {key}")
+    logger.info("Calling webhook %s", key)
+    try:
+        await post_webhook(url, payload)
+    except WebhookURLError as e:
+        # Refused url: no point in retrying
+        logger.warning("Webhook refused for file %s: %s", key, e)
+        return
+    logger.info("Webhook successfully called for file %s", key)
 
 
 async def async_publish2kafka(result: ScanResponse) -> None:
     """Publish result to Kafka."""
-    producer = AIOKafkaProducer(
-        **kafka_params(), value_serializer=lambda v: v.encode("utf-8")
-    )
+    producer = AIOKafkaProducer(**kafka_params(), value_serializer=lambda v: v.encode("utf-8"))
     await producer.start()
     try:
         await producer.send_and_wait(KAFKA_TOPIC_RSLT, value=result.model_dump_json())
@@ -91,7 +93,7 @@ async def worker(
     record: dict[str, Any],
     clamav: ClamAVScanner,
 ) -> None:
-    """Worker that selects the best host adaptively, performs scan, updates stats and moves object."""
+    """Select the best host adaptively, scan, update the stats and move the object."""
 
     async with scan_semaphore:
         logger.info(f"[worker-{worker_id}] Start scan.")
@@ -118,9 +120,7 @@ async def worker(
             if scan.status in ["CLEAN", "ERROR"]
             else f"{S3_SCAN_QUARANTINE}/{key}"
         )
-        result = ScanResponse(
-            key=key, bucket=bucket, duration=duration, **scan.model_dump()
-        )
+        result = ScanResponse(key=key, bucket=bucket, duration=duration, **scan.model_dump())
         await storage.async_move_s3_object(key, bucket, target, result)
 
         # Fire webhook if present
@@ -163,9 +163,7 @@ async def consume_loop(storage: S3Storage, clamav: ClamAVScanner) -> None:
                         lock_id,
                     )
                     if key and lock_id is None:
-                        logger.info(
-                            f"[kafka-consumer] Scheduling scan for object key: {key}"
-                        )
+                        logger.info(f"[kafka-consumer] Scheduling scan for object key: {key}")
                         asyncio.create_task(worker(key, storage, record, clamav))
 
                     if key and lock_id == "clamav-scan-ask":

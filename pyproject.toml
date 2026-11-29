@@ -1,0 +1,56 @@
+[build-system]
+# 77: license expression (PEP 639)
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "scanasservice"
+version = "1.4.5"
+description = "Allows for antivirus scanning of files in service mode"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.14"
+dependencies = [
+    "aiohttp>=3.14.5",
+    "aiokafka>=0.15.0",
+    "aiobotocore==3.0.0",
+    "fastapi[standard]==0.165.0",
+    "pydantic==2.14.4",
+    "python-multipart==0.0.34",
+    "pyjwt[crypto]==2.15.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/cyr-ius/scanavasservice"
+Documentation = "https://cyr-ius.github.io/scanavasservice/"
+Repository = "https://github.com/cyr-ius/scanavasservice"
+Issues = "https://github.com/cyr-ius/scanavasservice/issues"
+
+[project.optional-dependencies]
+dev = ["pytest>=9.2.0", "pytest-xdist>=3.6", "ruff>=0.17.3", "debugpy>=1.8", "types-aiobotocore>=3.0.0", "types-boto3", "types-botocore" ]
+docs = [
+    "mkdocs>=1.6,<2",
+    "mkdocs-material>=9.8.0",
+    "mkdocs-static-i18n>=1.2",
+]
+
+[tool.setuptools.packages.find]
+# Install the `app` package itself (imported as app.api, python -m app)
+where = ["."]
+include = ["app", "app.*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "app"]
+addopts = "-n auto"
+markers = ["real_password_hashing: hash passwords with the production scrypt cost"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+# Also when the files are passed explicitly (prek hooks)
+force-exclude = true
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "C4", "UP"]
