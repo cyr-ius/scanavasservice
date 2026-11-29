@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.2](https://github.com/cyr-ius/scanavasservice/compare/2.0.1...2.0.2) (2026-11-29)
+
+
+### Bug Fixes
+
+* **api:** throttle failed logins, cut oversized streamed bodies and sanitize download names ([8ac929b](https://github.com/cyr-ius/scanavasservice/commit/8ac929bfa7a74f0581566b73906b1f092594ed5e))
+
 ## [2.0.1](https://github.com/cyr-ius/scanavasservice/compare/2.0.0...2.0.1) (2026-11-29)
 
 
