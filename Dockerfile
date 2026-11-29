@@ -32,7 +32,11 @@ RUN apt-get update \
 
 COPY --from=builder /app/.venv /app/.venv
 
-ENV PATH="/app/.venv/bin:${PATH}" \
+# Version shown by the API (build argument set by the CI)
+ARG VERSION=0.0.0
+
+ENV VERSION=${VERSION} \
+    PATH="/app/.venv/bin:${PATH}" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
 
