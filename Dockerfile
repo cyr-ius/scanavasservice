@@ -30,7 +30,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin scanav
 
-COPY --from=builder /app/.venv /app/.venv
+COPY --from=builder /app /app
 
 # Version shown by the API (build argument set by the CI)
 ARG VERSION=0.0.0
