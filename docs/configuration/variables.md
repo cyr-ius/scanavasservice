@@ -74,6 +74,8 @@ Voir [Authentification](authentification.md).
 | `CLIENT_SECRET`               | —                           | Secret client                                                     |
 | `SECRET_KEY`                  | aléatoire au démarrage      | Clé de signature HS256 des jetons délivrés par `/api/token`       |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `30`                        | Durée de validité des jetons locaux                               |
+| `LOGIN_MAX_FAILURES`          | `5`                         | Échecs de `/api/token` tolérés par adresse (`0` : sans limite)    |
+| `LOGIN_WINDOW_SECONDS`        | `300`                       | Fenêtre (s) de comptage des échecs, et durée du blocage           |
 | `OIDC_ISSUER`                 | —                           | URL de l'émetteur OIDC. Active l'authentification OIDC            |
 | `OIDC_JWKS_URL`               | —                           | URL des clés JWKS de l'émetteur                                   |
 | `CLIENT_SCOPES`               | `openid,profile,email,groups` | Scopes OIDC                                                     |

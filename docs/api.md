@@ -52,7 +52,9 @@ curl -s -X POST "http://localhost:8000/api/token" \
   -d "username=$CLIENT_ID" -d "password=$CLIENT_SECRET"
 ```
 
-Réponse : `{"access_token": "...", "token_type": "bearer"}`, ou 401.
+Réponse : `{"access_token": "...", "token_type": "bearer"}`, 401 si les identifiants sont faux,
+ou 429 (avec `Retry-After`) après trop d'échecs depuis la même adresse
+(voir [Authentification](configuration/authentification.md)).
 
 ### `POST /api/v1/upload`
 

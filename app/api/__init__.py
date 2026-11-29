@@ -25,6 +25,8 @@ from ..const import (
     ACCESS_TOKEN_EXPIRE_MINUTES,
     CLIENT_ID,
     CLIENT_SECRET,
+    LOGIN_MAX_FAILURES,
+    LOGIN_WINDOW_SECONDS,
     MAX_UPLOAD_SIZE,
     S3_ACCESS_KEY,
     S3_BUCKET,
@@ -39,8 +41,10 @@ from ..models import BucketResponse, ScanResponse
 from ..storage import S3Storage, S3Tags
 from ..webhook import WebhookURLError, check_webhook_url
 from .depends import create_access_token, current_owner, protected
+from .security import BodySizeLimitMiddleware, LoginThrottle, content_disposition
 
 logger = getLogger("api")
+login_throttle = LoginThrottle(LOGIN_MAX_FAILURES, LOGIN_WINDOW_SECONDS)
 storage = S3Storage(S3_ENDPOINT, S3_ACCESS_KEY, S3_SECRET_KEY)
 
 # Room for the multipart envelope and the other form fields around the file
@@ -87,21 +91,16 @@ app = FastAPI(
 )
 
 
-@app.middleware("http")
-async def limit_body_size(request: Request, call_next):
-    """Refuse bodies announced larger than the upload limit before they are parsed."""
-    length = request.headers.get("content-length")
-    if length is not None:
-        try:
-            too_large = int(length) > MAX_UPLOAD_SIZE + MULTIPART_OVERHEAD
-        except ValueError:
-            return JSONResponse(status_code=400, content={"detail": "Invalid Content-Length"})
-        if too_large:
-            return JSONResponse(
-                status_code=413,
-                content={"detail": f"File too large (max: {MAX_UPLOAD_SIZE} bytes)"},
-            )
-    return await call_next(request)
+def _max_body_size() -> int:
+    """Largest request body accepted: the upload limit plus the multipart envelope."""
+    return MAX_UPLOAD_SIZE + MULTIPART_OVERHEAD
+
+
+app.add_middleware(
+    BodySizeLimitMiddleware,
+    max_body_size=_max_body_size,
+    detail=lambda: f"File too large (max: {MAX_UPLOAD_SIZE} bytes)",
+)
 
 
 @app.exception_handler(ValidationError)
@@ -111,13 +110,24 @@ async def validation_exception_handler(request: Request, exc: ValidationError):
 
 
 @app.post("/token", include_in_schema=False)
-async def login(form_data: Annotated[OAuth2PasswordRequestForm, Depends()]):
+async def login(request: Request, form_data: Annotated[OAuth2PasswordRequestForm, Depends()]):
+    client = request.client.host if request.client else "unknown"
+    retry_after = login_throttle.retry_after(client)
+    if retry_after:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many failed logins, try again later",
+            headers={"Retry-After": str(retry_after)},
+        )
     if not is_valid_client(form_data.username, form_data.password):
+        login_throttle.record_failure(client)
+        logger.warning("Failed login from %s", client)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect username or password",
             headers={"WWW-Authenticate": "Basic"},
         )
+    login_throttle.reset(client)
 
     access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = create_access_token(
@@ -187,11 +197,13 @@ async def upload_file_to_scan(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Filename is required",
             )
+    except HTTPException:
+        raise
     except Exception as e:
         logger.exception("S3 put_object failed")
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"Storage unavailable: {e}",
+            detail="Storage unavailable",
         ) from e
 
     return ScanResponse(
@@ -233,7 +245,7 @@ async def download_scanned_file(
         metadata = await storage.async_get_s3_metadata(result.key, S3_BUCKET)
         filename = metadata.get("originalfilename", "unknown_name")
 
-        headers = {"Content-Disposition": f"attachment; filename={filename}"}
+        headers = {"Content-Disposition": content_disposition(filename)}
         return StreamingResponse(
             storage.async_stream_s3_file(result.key, S3_BUCKET),
             media_type="application/octet-stream",
@@ -298,10 +310,13 @@ async def clamav_monitor(
             return await storage.async_browse_s3_bucket(S3_BUCKET, owner=owner)
         else:
             raise HTTPException()
+    except HTTPException:
+        raise
     except Exception as e:
+        logger.exception("Monitor error")
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"Monitor error ({e})",
+            detail="Monitor unavailable",
         ) from e
 
 

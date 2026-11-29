@@ -200,6 +200,66 @@ def test_upload_too_large_is_refused(client, monkeypatch):
     assert response.status_code == 413
 
 
+@pytest.mark.anyio
+async def test_streamed_body_is_cut_at_the_limit():
+    """A body without Content-Length (chunked) stops being read once over the limit."""
+    from app.api.security import BodySizeLimitMiddleware
+
+    read = []
+
+    async def receive():
+        read.append(1)
+        return {"type": "http.request", "body": b"x" * 100, "more_body": len(read) < 1000}
+
+    async def inner_app(scope, receive, send):  # buffers the whole body, like a form parser
+        while (await receive())["type"] == "http.request":
+            pass
+        await send({"type": "http.response.start", "status": 400, "headers": []})
+        await send({"type": "http.response.body", "body": b"cut body"})
+
+    sent = []
+
+    async def send(message):
+        sent.append(message)
+
+    middleware = BodySizeLimitMiddleware(inner_app, lambda: 250, lambda: "File too large")
+    await middleware({"type": "http", "headers": []}, receive, send)
+    assert sent[0]["status"] == 413
+    assert len(read) == 3  # 300 bytes read, not the 100 000 sent
+
+
+def test_download_filename_cannot_break_the_header(client, monkeypatch):
+    async def metadata(key, bucket):
+        return {"owner": OWNER, "originalfilename": 'evil".txt; filename=x.exe\r\nX: y'}
+
+    async def tags(key, bucket):
+        return {"status": "CLEAN"}
+
+    async def stream(key, bucket):
+        yield b"data"
+
+    monkeypatch.setattr(storage, "async_get_s3_metadata", metadata)
+    monkeypatch.setattr(storage, "async_get_s3_tags", tags)
+    monkeypatch.setattr(storage, "async_stream_s3_file", stream)
+    response = client.get("/v1/download/some-key")
+    assert response.status_code == 200
+    header = response.headers["content-disposition"]
+    fallback = header.split("filename*=")[0]
+    assert fallback == 'attachment; filename="evil_.txt_ filename_x.exe__X_ y"; '
+    assert "\r" not in header and "\n" not in header
+    assert "X" not in response.headers
+
+
+def test_storage_error_details_are_not_returned(client, monkeypatch):
+    async def create(key, bucket, metadata=None, body=b""):
+        raise RuntimeError("connect to http://admin:hunter2@minio:9000 failed")
+
+    monkeypatch.setattr(storage, "astnc_create_s3_file", create)
+    response = client.post("/v1/upload", files={"file": ("a.txt", b"hello")})
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Storage unavailable"
+
+
 def test_upload_with_internal_webhook_is_refused(client):
     response = client.post(
         "/v1/upload",
@@ -226,6 +286,38 @@ def test_no_client_is_valid_when_none_is_configured(monkeypatch):
     monkeypatch.setattr(api, "CLIENT_ID", "")
     monkeypatch.setattr(api, "CLIENT_SECRET", "")
     assert not api.is_valid_client("", "")
+
+
+def test_repeated_failed_logins_are_blocked(monkeypatch):
+    import app.api as api
+
+    monkeypatch.setattr(api, "CLIENT_ID", "client")
+    monkeypatch.setattr(api, "CLIENT_SECRET", "s3cret")
+    monkeypatch.setattr(api, "login_throttle", api.LoginThrottle(max_failures=2, window=60))
+    with TestClient(app) as c:
+        wrong = {"username": "client", "password": "wrong"}
+        assert c.post("/token", data=wrong).status_code == 401
+        assert c.post("/token", data=wrong).status_code == 401
+        blocked = c.post("/token", data={"username": "client", "password": "s3cret"})
+    # Blocked even with the right secret, so the secret cannot be brute-forced
+    assert blocked.status_code == 429
+    assert int(blocked.headers["retry-after"]) > 0
+
+
+def test_login_throttle_state_stays_bounded():
+    from app.api.security import LoginThrottle
+
+    disabled = LoginThrottle(max_failures=0, window=60)
+    for _ in range(100):
+        disabled.record_failure("1.2.3.4")
+        assert disabled.retry_after("1.2.3.4") == 0
+    assert not disabled._failures
+
+    throttle = LoginThrottle(max_failures=1, window=60, max_clients=10)
+    for i in range(100):
+        throttle.record_failure(f"10.0.0.{i}")
+    assert len(throttle._failures) == 10
+    assert throttle.retry_after("10.0.0.99") > 0
 
 
 # ----------------- ClamAV load balancing -----------------
