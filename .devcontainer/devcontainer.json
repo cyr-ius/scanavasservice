@@ -12,7 +12,11 @@
     "ghcr.io/devcontainers-extra/features/uv:1": {},
     "ghcr.io/devcontainers/features/node:2.1.2": {},
     "ghcr.io/devcontainers/features/docker-in-docker:4": {
-      "moby": false
+      "moby": false,
+      // Keep the inner Docker networks (docker0 + compose) off 172.17.0.0/16:
+      // the devcontainer itself sits on the host's default bridge (172.17.0.0/16),
+      // and an overlapping inner docker0 at 172.17.0.1 breaks outbound TCP.
+      "dockerDefaultAddressPool": "base=10.212.0.0/16,size=24"
     }
   },
   "forwardPorts": [
