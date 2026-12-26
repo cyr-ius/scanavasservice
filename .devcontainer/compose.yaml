@@ -7,6 +7,7 @@ services:
     volumes:
       - ..:/workspaces/scanasservice:cached
       - ${HOME}/.claude:/home/vscode/.claude:cached
+      - ${HOME}/.claude:${HOME}/.claude:cached
     environment:
       KAFKA_SERVERS: kafka:9092
       KAFKA_TOPIC: files_to_scan
